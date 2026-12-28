@@ -1,82 +1,92 @@
-import { useState } from 'react';
-import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import 'react-native-url-polyfill/auto';
+import { useEffect, useState } from 'react';
+import { View, Text, TextInput, Button, ScrollView } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createClient } from '@supabase/supabase-js';
+import Duka from './Duka';
 
-const DAWA = [
-  { id: '1', jina: 'Panado (strip)', nunua: 650, uza: 1000, stock: 15 },
-  { id: '2', jina: 'Amoxicillin (strip)', nunua: 1500, uza: 2500, stock: 8 },
-  { id: '3', jina: 'ORS (pakiti)', nunua: 300, uza: 500, stock: 40 },
-];
-const tsh = (n) => 'TSh ' + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+export const supabase = createClient(
+  process.env.EXPO_PUBLIC_SUPABASE_URL,
+  process.env.EXPO_PUBLIC_SUPABASE_KEY,
+  { auth: { storage: AsyncStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } }
+);
 
 export default function App() {
-  const [tab, setTab] = useState('Nyumbani');
-  const [dawa, setDawa] = useState(DAWA);
-  const [mauzo, setMauzo] = useState([]);
+  const [user, setUser] = useState(null);
+  const [me, setMe] = useState(undefined);
+  const [code, setCode] = useState('');
+  const [f, setF] = useState({});
+  const [msg, setMsg] = useState('');
 
-  const uza = (d) => {
-    if (d.stock < 1) return;
-    setDawa((list) => list.map((x) => (x.id === d.id ? { ...x, stock: x.stock - 1 } : x)));
-    setMauzo((list) => [...list, { bei: d.uza, faida: d.uza - d.nunua }]);
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setUser(data.session?.user ?? null));
+    const { data } = supabase.auth.onAuthStateChange((_e, sess) => setUser(sess?.user ?? null));
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  const load = async () => {
+    const { data, error } = await supabase.from('members').select('*').eq('user_id', user.id).maybeSingle();
+    if (error) return setMsg(error.message);
+    setMe(data);
+    if (data?.role === 'boss') {
+      const r = await supabase.from('pharmacies').select('code').single();
+      setCode(r.data?.code ?? '');
+    }
   };
+  useEffect(() => {
+    setMe(undefined); setCode('');
+    if (user) load();
+  }, [user?.id]);
 
-  const jumla = mauzo.reduce((s, m) => s + m.bei, 0);
-  const faida = mauzo.reduce((s, m) => s + m.faida, 0);
-  const zinaisha = dawa.filter((d) => d.stock <= 10);
+  const run = async (p, after) => {
+    const { error } = await p;
+    setMsg(error ? error.message : '');
+    if (!error && after) after();
+  };
+  const input = (k, label, secret) => (
+    <TextInput placeholder={label} secureTextEntry={secret} autoCapitalize="none"
+      onChangeText={(v) => setF((old) => ({ ...old, [k]: v }))}
+      style={{ borderWidth: 1, borderRadius: 8, padding: 12 }} />
+  );
+  const cred = { email: (f.email || '').trim(), password: f.pass || '' };
 
-  return (
-    <SafeAreaProvider>
-      <SafeAreaView style={s.screen}>
-        <Text style={s.title}>PharmSync</Text>
-        <ScrollView style={s.body}>
-          {tab === 'Nyumbani' && (
-            <>
-              <Card a="Mauzo ya leo" b={tsh(jumla)} />
-              <Card a="Faida ya leo" b={tsh(faida)} />
-              <Text style={s.head}>Zinakaribia kuisha</Text>
-              {zinaisha.map((d) => <Card key={d.id} a={d.jina} b={d.stock + ' zimebaki'} />)}
-            </>
-          )}
-          {tab === 'Uza' && dawa.map((d) => (
-            <Pressable key={d.id} onPress={() => uza(d)}>
-              <Card a={d.jina + ' (gusa kuuza 1)'} b={tsh(d.uza) + ' · stock ' + d.stock} />
-            </Pressable>
-          ))}
-          {tab === 'Stock' && dawa.map((d) => (
-            <Card key={d.id} a={d.jina} b={d.stock + ' · nunua ' + tsh(d.nunua) + ' · uza ' + tsh(d.uza)} />
-          ))}
-        </ScrollView>
-        <View style={s.tabs}>
-          {['Nyumbani', 'Uza', 'Stock'].map((t) => (
-            <Pressable key={t} style={s.tab} onPress={() => setTab(t)}>
-              <Text style={[s.tabText, tab === t && s.active]}>{t}</Text>
-            </Pressable>
-          ))}
+  if (user && me) {
+    return (
+      <View style={{ flex: 1 }}>
+        <View style={{ padding: 8, backgroundColor: '#fff' }}>
+          <Text>{me.jina} ({me.role}){code ? ' · Code ya wafanyakazi: ' + code : ''}</Text>
+          <Button title="Toka" onPress={() => supabase.auth.signOut()} />
         </View>
-      </SafeAreaView>
-    </SafeAreaProvider>
-  );
-}
+        <Duka />
+      </View>
+    );
+  }
 
-function Card({ a, b }) {
   return (
-    <View style={s.card}>
-      <Text style={s.label}>{a}</Text>
-      <Text style={s.value}>{b}</Text>
-    </View>
+    <ScrollView contentContainerStyle={{ padding: 24, gap: 10 }}>
+      <Text style={{ fontSize: 26, fontWeight: '700' }}>PharmSync</Text>
+      {!!msg && <Text style={{ color: '#A8261B' }}>{msg}</Text>}
+      {!user ? (
+        <>
+          {input('email', 'Email')}
+          {input('pass', 'Password (6+)', true)}
+          <Button title="Ingia" onPress={() => run(supabase.auth.signInWithPassword(cred))} />
+          <Button title="Jisajili" onPress={() => run(supabase.auth.signUp(cred))} />
+        </>
+      ) : me === null ? (
+        <>
+          {input('mimi', 'Jina lako')}
+          {input('duka', 'Jina la pharmacy (Boss)')}
+          <Button title="Fungua pharmacy (Boss)"
+            onPress={() => f.mimi && f.duka ? run(supabase.rpc('fungua_duka', { duka: f.duka, mimi: f.mimi }), load) : setMsg('Jaza jina lako na la pharmacy')} />
+          {input('code', 'Code (mfanyakazi)')}
+          <Button title="Jiunge"
+            onPress={() => f.mimi && f.code ? run(supabase.rpc('jiunge', { msimbo: f.code.trim(), mimi: f.mimi }), load) : setMsg('Jaza jina na code')} />
+          <Button title="Toka" onPress={() => supabase.auth.signOut()} />
+        </>
+      ) : (
+        <Text>Inapakia...</Text>
+      )}
+    </ScrollView>
   );
 }
-
-const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#EEF4F1' },
-  title: { fontSize: 26, fontWeight: '700', color: '#0B6B50', padding: 16 },
-  body: { flex: 1, paddingHorizontal: 16 },
-  head: { fontSize: 16, fontWeight: '700', marginVertical: 8 },
-  card: { backgroundColor: '#fff', borderRadius: 12, padding: 14, marginBottom: 10 },
-  label: { color: '#55655F' },
-  value: { fontSize: 18, fontWeight: '700', marginTop: 4 },
-  tabs: { flexDirection: 'row', backgroundColor: '#fff' },
-  tab: { flex: 1, padding: 16, alignItems: 'center' },
-  tabText: { color: '#55655F' },
-  active: { color: '#0B6B50', fontWeight: '700' },
-});
