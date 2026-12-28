@@ -1,0 +1,2 @@
+# pharmsync
+Smart Pharmacy Management.
