@@ -53,11 +53,14 @@ export default function App() {
   if (user && me) {
     return (
       <View style={{ flex: 1 }}>
-        <View style={{ padding: 8, backgroundColor: '#fff' }}>
-          <Text>{me.jina} ({me.role}){code ? ' · Code ya wafanyakazi: ' + code : ''}</Text>
-          <Button title="Toka" onPress={() => supabase.auth.signOut()} />
+        <View style={{ backgroundColor: '#2447C6', paddingTop: 44, paddingBottom: 14, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center' }}>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: '#fff', fontSize: 20, fontWeight: '800' }}>{me.jina} ({me.role})</Text>
+            {!!code && <Text style={{ color: '#fff' }}>Code: {code}</Text>}
+          </View>
+          <Text onPress={() => supabase.auth.signOut()} style={{ color: '#fff', padding: 10 }}>Toka</Text>
         </View>
-        <Duka />
+        <Duka db={supabase} me={me} />
       </View>
     );
   }
