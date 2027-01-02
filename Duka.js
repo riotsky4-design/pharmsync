@@ -4,8 +4,9 @@ import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import Svg, { Path, Circle, Line, Text as SvgText } from 'react-native-svg';
+import Skrini, { Nyumbani } from './Skrini';
 
-const BLUU = '#0A4BEA', INK = '#0A1440', KIJIVU = '#4A547A';
+const BLUU = '#0A4BEA', INK = '#FFFFFF', KIJIVU = '#9FB2E8';
 const siku = (d) => { const x = new Date(d); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
 const nyuma = (n) => { const x = new Date(); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - n); return x; };
 const tsh = (n) => 'TSh ' + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
@@ -57,10 +58,10 @@ function Chart({ data }) {
     <View onLayout={(e) => setW(e.nativeEvent.layout.width)}>
       {w > 0 && (
         <Svg width={w} height={136}>
-          {[0, 0.5, 1].map((k) => <Line key={k} x1={40} x2={w - 12} y1={y(top * k)} y2={y(top * k)} stroke="#E3E9F8" />)}
+          {[0, 0.5, 1].map((k) => <Line key={k} x1={40} x2={w - 12} y1={y(top * k)} y2={y(top * k)} stroke="#1D2E6B" />)}
           {[0, 0.5, 1].map((k) => <SvgText key={'t' + k} x={2} y={y(top * k) + 4} fontSize="10" fill={KIJIVU}>{fupi(top * k)}</SvgText>)}
           <Path d={line + ` L${x(data.length - 1)} 112 L${x(0)} 112 Z`} fill={BLUU} fillOpacity={0.12} />
-          <Path d={line} stroke={BLUU} strokeWidth={2.5} fill="none" />
+          <Path d={line} stroke="#00D4FF" strokeWidth={2.5} fill="none" />
           {data.length <= 7 && data.map((p, i) => <Circle key={i} cx={x(i)} cy={y(p.v)} r={4} fill={BLUU} />)}
           {data.map((p, i) => (data.length <= 7 || i % 7 === 1) && (
             <SvgText key={'d' + i} x={x(i)} y={130} fontSize="10" textAnchor="middle" fill={INK}>{p.d}</SvgText>
@@ -118,10 +119,10 @@ export default function Duka({ db, me, code }) {
   const field = (k, label) => (
     <TextInput key={k} placeholder={label} placeholderTextColor="#7A8299" value={f[k] ?? ''}
       onChangeText={(v) => setF((o) => ({ ...o, [k]: v }))}
-      style={{ backgroundColor: '#fff', color: INK, borderRadius: 16, padding: 14, marginBottom: 8 }} />
+      style={{ backgroundColor: '#0B1640', color: INK, borderRadius: 16, padding: 14, marginBottom: 8 }} />
   );
   const card = (key, title, body, kids) => (
-    <View key={key} style={{ backgroundColor: '#fff', borderRadius: 22, padding: 16, marginBottom: 12, gap: 8, elevation: 2 }}>
+    <View key={key} style={{ backgroundColor: '#0B1640', borderRadius: 22, padding: 16, marginBottom: 12, gap: 8, elevation: 2 }}>
       <Text style={{ color: KIJIVU }}>{title}</Text>
       {!!body && <Text style={{ color: INK, fontSize: 19, fontWeight: '800' }}>{body}</Text>}
       {kids}
@@ -174,8 +175,8 @@ export default function Duka({ db, me, code }) {
   const tabs = boss ? ['Nyumbani', 'Uza', 'Stock', 'Hesabu', 'Zaidi'] : ['Nyumbani', 'Stock', 'Zaidi'];
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#EEF2FD' }}>
-      <StatusBar style="dark" />
+    <View style={{ flex: 1, backgroundColor: '#020820' }}>
+      <StatusBar style="light" />
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 44, paddingHorizontal: 18, paddingBottom: 8 }}>
         <Pressable accessibilityLabel="Menu" onPress={() => go('Zaidi')}><Ionicons name="menu" size={32} color={INK} /></Pressable>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -198,52 +199,16 @@ export default function Duka({ db, me, code }) {
           )}
         </Pressable>
       </View>
-      {!!msg && <Text style={{ backgroundColor: '#FFF1C2', color: INK, padding: 10 }}>{msg}</Text>}
+      {!!msg && <Text style={{ backgroundColor: '#FFF1C2', color: '#0A1440', padding: 10 }}>{msg}</Text>}
 
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
         {tab === 'Nyumbani' && (
-          <>
-            <LinearGradient colors={['#0036C9', '#0A63F5']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-              style={{ borderRadius: 26, padding: 22, overflow: 'hidden', marginBottom: 12, elevation: 6 }}>
-              <Svg width="100%" height="80" viewBox="0 0 300 80" preserveAspectRatio="none" style={{ position: 'absolute', bottom: 0, left: 0 }}>
-                <Path d="M0 80 C80 20 160 90 300 10 L300 80 Z" fill="#19B5FF" fillOpacity={0.35} />
-              </Svg>
-              <Ionicons name="stats-chart" size={54} color="#BFE6FF" style={{ position: 'absolute', right: 22, top: 30 }} />
-              <Text style={{ color: '#fff', fontSize: 17, fontWeight: '700' }}>Mauzo ya leo</Text>
-              <Text style={{ color: '#fff', fontSize: 34, fontWeight: '800' }}>{tsh(jumla)}</Text>
-              <Text style={{ color: asilimia !== null && asilimia < 0 ? '#FFD0CC' : '#4DFF9A', fontWeight: '800', fontSize: 16 }}>
-                {asilimia === null ? 'Hakuna mauzo ya jana' : (asilimia < 0 ? '↓ ' : '↑ +') + asilimia + '%'}
-              </Text>
-            </LinearGradient>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10, marginBottom: 14 }}>
-              <Tile lib={MaterialCommunityIcons} icon="pill" color={BLUU} bg="#fff" label="Dawa Zilizouzwa" value={sum(mauzoLeo, (m) => m.idadi)} />
-              <Tile icon="warning" color="#E5202E" bg="#FFEDF1" label="Stock Chache" value={chache.length} />
-              <Tile icon="cash" color="#0F9D58" bg="#EFFBF4" label="Pesa za Leo" value={tsh(pesa)} />
-              <Tile icon="people" color="#5B2BD9" bg="#F3EDFD" label="Wateja" value={mauzoLeo.length} />
-            </View>
-            <Pressable onPress={() => go('Uza')} style={{ marginBottom: 14 }}>
-              <LinearGradient colors={['#0A63F5', '#0032D6']} style={{ borderRadius: 34, borderWidth: 3, borderColor: '#35C3FF', paddingVertical: 14, paddingHorizontal: 26, flexDirection: 'row', alignItems: 'center', elevation: 6 }}>
-                <Ionicons name="cart" size={40} color="#fff" />
-                <View style={{ flex: 1, alignItems: 'center' }}>
-                  <Text style={{ color: '#fff', fontSize: 22, fontWeight: '800' }}>Uza Dawa</Text>
-                  <Text style={{ color: '#DCE6FF' }}>Record Sale / Mauzo</Text>
-                </View>
-                <Ionicons name="chevron-forward" size={28} color="#fff" />
-              </LinearGradient>
-            </Pressable>
-            <View style={{ backgroundColor: '#fff', borderRadius: 24, padding: 14, elevation: 2 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                <Ionicons name="stats-chart" size={24} color={BLUU} />
-                <Text style={{ flex: 1, color: INK, fontSize: 16, fontWeight: '800' }}>Trend ya Mauzo</Text>
-                <Pressable onPress={() => setSiku7(siku7 === 7 ? 30 : 7)} style={{ flexDirection: 'row', gap: 6, backgroundColor: '#EEF2FD', borderRadius: 16, paddingHorizontal: 14, paddingVertical: 8 }}>
-                  <Text style={{ color: INK, fontWeight: '700' }}>Siku {siku7}</Text>
-                  <Ionicons name="chevron-down" size={16} color={INK} />
-                </Pressable>
-              </View>
-              <Chart data={trend} />
-            </View>
-          </>
+          <Nyumbani boss={boss} go={go} tsh={tsh} jumla={jumla} jana={jana} faida={faida(zaLeo)}
+            faidaJana={faida((x) => siku(x.created_at) === siku(nyuma(1)))} idadi={d.dawa.length} chache={chache}
+            siku7={siku7} setSiku7={setSiku7} chart={<Chart data={trend} />} />
         )}
+        <Skrini tab={tab} db={db} me={me} boss={boss} d={d} f={f} field={field} card={card} head={head} B={Button}
+          act={act} busy={busy} setMsg={setMsg} tsh={tsh} siku={siku} />
 
         {tab === 'Uza' && (
           <>
@@ -340,25 +305,13 @@ export default function Duka({ db, me, code }) {
         )}
       </ScrollView>
 
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', backgroundColor: '#fff', paddingHorizontal: 6, paddingTop: 6, paddingBottom: 28, borderTopLeftRadius: 30, borderTopRightRadius: 30, elevation: 14 }}>
-        {tabs.map((t) => {
-          const on = tab === t;
-          if (t === 'Stock') return (
-            <Pressable key={t} onPress={() => go(t)} style={{ flex: 1, alignItems: 'center' }}>
-              <View style={{ width: 76, height: 76, borderRadius: 38, marginTop: -36, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? '#0032B8' : BLUU, borderWidth: 5, borderColor: '#EEF2FD', elevation: 16 }}>
-                <MaterialCommunityIcons name="pill" size={24} color="#fff" />
-                <Text style={{ color: '#fff', fontWeight: '800', fontSize: 13 }}>Stock</Text>
-              </View>
-            </Pressable>
-          );
-          return (
-            <Pressable key={t} onPress={() => go(t)} style={{ flex: 1, alignItems: 'center', paddingVertical: 4 }}>
-              <Ionicons name={on ? ICON[t] : ICON[t] + '-outline'} size={25} color={on ? BLUU : KIJIVU} />
-              <Text numberOfLines={1} style={{ fontSize: 12, fontWeight: on ? '800' : '500', color: on ? INK : KIJIVU }}>{t}</Text>
-              <View style={{ width: 40, height: 3, borderRadius: 2, marginTop: 3, backgroundColor: on ? BLUU : 'transparent' }} />
-            </Pressable>
-          );
-        })}
+      <View style={{ flexDirection: 'row', gap: 4, margin: 10, marginBottom: 30, padding: 6, borderRadius: 30, borderWidth: 1, borderColor: '#17379A', backgroundColor: '#050D30' }}>
+        {[['Nyumbani', 'home'], ['Uza', 'cart'], ['Stock', 'cube'], ['Zaidi', 'ellipsis-horizontal']].map(([t, icon]) => (
+          <Pressable key={t} onPress={() => go(t)} style={{ flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 22, borderWidth: 1.5, borderColor: tab === t ? '#1E9BFF' : 'transparent', backgroundColor: tab === t ? '#0A2A8C' : 'transparent' }}>
+            <Ionicons name={icon} size={24} color={tab === t ? '#1FC8FF' : '#fff'} />
+            <Text style={{ color: '#fff', fontSize: 12, fontWeight: '700' }}>{t}</Text>
+          </Pressable>
+        ))}
       </View>
     </View>
   );
